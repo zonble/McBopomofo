@@ -137,29 +137,14 @@ internal final class CandidateBackdropView: NSView {
 
     init(contentView: NSView) {
         self.contentView = contentView
-        if #available(macOS 26.0, *), let glassView = Self.makeStableGlassView() {
-            let container = NSView()
-            let correctionView = NSVisualEffectView()
-            correctionView.material = .hudWindow
-            correctionView.blendingMode = .behindWindow
-            correctionView.state = .active
-            correctionView.isHidden = true
-            container.addSubview(correctionView)
-            container.addSubview(contentView)
-            glassView.contentView = container
-            effectView = glassView
-            glassContentContainer = container
-            appearanceCorrectionView = correctionView
-        } else {
-            let visualEffectView = NSVisualEffectView()
-            visualEffectView.material = .hudWindow
-            visualEffectView.blendingMode = .behindWindow
-            visualEffectView.state = .active
-            visualEffectView.addSubview(contentView)
-            effectView = visualEffectView
-            glassContentContainer = nil
-            appearanceCorrectionView = nil
-        }
+        let visualEffectView = NSVisualEffectView()
+        visualEffectView.material = .windowBackground
+        visualEffectView.blendingMode = .behindWindow
+        visualEffectView.state = .active
+        visualEffectView.addSubview(contentView)
+        effectView = visualEffectView
+        glassContentContainer = nil
+        appearanceCorrectionView = nil
 
         super.init(frame: .zero)
         wantsLayer = true
@@ -170,19 +155,6 @@ internal final class CandidateBackdropView: NSView {
 
     required init?(coder: NSCoder) {
         nil
-    }
-
-    @available(macOS 26.0, *)
-    private static func makeStableGlassView() -> NSGlassEffectView? {
-        let glass = NSGlassEffectView()
-        // This undocumented mode keeps glass in its inherited light/dark scheme.
-        // Fall back to HUD vibrancy if either accessor disappears in a future OS.
-        guard glass.responds(to: NSSelectorFromString("_adaptiveAppearance")),
-            glass.responds(to: NSSelectorFromString("set_adaptiveAppearance:"))
-        else { return nil }
-        glass.setValue(1, forKey: "_adaptiveAppearance")
-        glass.style = .regular
-        return glass
     }
 
     var effectAppearanceName: NSAppearance.Name {
