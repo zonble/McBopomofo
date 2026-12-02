@@ -17,7 +17,9 @@ Submodules:
 -----------
 builders : Data building and processing tools
     - frequency_builder: Generates frequency data from occurrence counts
+    - occurrence_counter: Counts phrase occurrences in a text corpus
     - phrase_deriver: Derives associated phrases from dictionary data
+    - reading_guesser: Guesses bopomofo readings for new phrases
 
 compilers : Data compilation tools
     - main_compiler: Main data compiler combining all source files
@@ -29,6 +31,7 @@ validators : Validation and analysis tools
 
 utils : General utilities
     - text_filter: Text filtering utilities for CJK characters
+    - reading_index: Reverse (value -> readings) views of a language model
 
 Usage:
 ------

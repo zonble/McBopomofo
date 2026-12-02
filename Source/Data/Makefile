@@ -85,12 +85,10 @@ tidy:
 	@sed -i '' -e 's/1/˙/g;s/2/ˊ/g;s/3/ˇ/g;s/4/ˋ/g' BPMFMappings.txt
 
 _phrase.occ: phrase.list
-	@$(PYTHON) scripts/count_occurrences.py phrase.list > tmp && mv tmp phrase.occ
+	@$(PYTHON) -m curation.builders.occurrence_counter -j 1 phrase.list > tmp && mv tmp phrase.occ
 
 phrase.list: BPMFBase.txt BPMFMappings.txt
-	awk 'length($$1)<4{print $$1}' BPMFBase.txt > tmp
-	awk '{print $$1}'         BPMFMappings.txt >> tmp
-	sort -u tmp | uniq > phrase.list
+	awk '{print $$1}' phrase.occ > phrase.list
 _myclean:
 	cd ../.. && xcodebuild -derivedDataPath build clean
 _myprodbuild:
@@ -115,15 +113,21 @@ _mycodecheck:
 format:
 	black \
 		curation/analyzers/find_cover_issues.py \
+		curation/builders/occurrence_counter.py \
+		curation/builders/reading_guesser.py \
 		curation/mandarin/*.py \
 		curation/compilers/postprocess.py \
 		curation/utils/lmreader.py \
+		curation/utils/reading_index.py \
 		tests/*.py
 
 typecheck:
 	mypy \
 		curation/analyzers/find_cover_issues.py \
-		curation/compilers/postprocess.py
+		curation/builders/occurrence_counter.py \
+		curation/builders/reading_guesser.py \
+		curation/compilers/postprocess.py \
+		curation/utils/reading_index.py
 
 
 ANALYZE_LIMIT = 50

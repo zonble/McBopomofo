@@ -48,9 +48,12 @@ final class CandidateThemeTests: XCTestCase {
         }
     }
 
-    func testThemeSynchronizationUpdatesAppearanceWashAndExistingItems() throws {
+    func testThemeSynchronizationUpdatesAppearanceSpotlightAndExistingItems() throws {
         let controller = CandidateController()
         controller.replaceCandidates([Candidate(displayString: "測試")], initialSelectedIndex: 0)
+        controller.centerOnMainScreen()
+        controller.visible = true
+        defer { controller.visible = false }
         let darkAppearance = try XCTUnwrap(NSAppearance(named: .darkAqua))
 
         controller.synchronizeTheme(
@@ -63,7 +66,7 @@ final class CandidateThemeTests: XCTestCase {
         XCTAssertEqual(controller.scrollView.effectiveAppearance.name, .darkAqua)
         XCTAssertEqual(controller.canvasView.effectiveAppearance.name, .darkAqua)
         XCTAssertEqual(controller.clientBundleIdentifier, "invalid.bundle.identifier")
-        XCTAssertEqual(controller.canvasView.rowWashOpacity, 1 / 8)
+        XCTAssertEqual(controller.canvasView.spotlightOpacity, 0.125)
         let itemView = try XCTUnwrap(controller.renderer[0])
         XCTAssertEqual(itemView.effectiveAppearance.name, .darkAqua)
         assertSameSelection(itemView.selectionColors, controller.resolvedSelectionColors)
@@ -85,7 +88,7 @@ final class CandidateThemeTests: XCTestCase {
         XCTAssertEqual(controller.backdropView.effectAppearanceName, .aqua)
         XCTAssertEqual(controller.scrollView.effectiveAppearance.name, .aqua)
         XCTAssertEqual(controller.canvasView.effectiveAppearance.name, .aqua)
-        XCTAssertEqual(controller.canvasView.rowWashOpacity, 1 / 2)
+        XCTAssertEqual(controller.canvasView.spotlightOpacity, 0.5)
         XCTAssertEqual(itemView.effectiveAppearance.name, .aqua)
         assertSameSelection(itemView.selectionColors, controller.resolvedSelectionColors)
 
@@ -108,6 +111,9 @@ final class CandidateThemeTests: XCTestCase {
             let controller = CandidateController(configuration: configuration)
             controller.replaceCandidates(
                 (0..<60).map { Candidate(displayString: "字\($0)") }, initialSelectedIndex: 12)
+            controller.centerOnMainScreen()
+            controller.visible = true
+            defer { controller.visible = false }
             controller.synchronizeTheme(
                 clientAppearance: NSAppearance(named: .aqua), clientBundleIdentifier: nil)
             let glass = try XCTUnwrap(controller.backdropView.subviews.first as? NSGlassEffectView)
@@ -125,7 +131,7 @@ final class CandidateThemeTests: XCTestCase {
                 XCTAssertNil(content.appearance)
                 XCTAssertEqual(controller.canvasView.effectiveAppearance.name, name)
                 XCTAssertEqual(
-                    controller.canvasView.rowWashOpacity, name == .darkAqua ? 1 / 8 : 1 / 2)
+                    controller.canvasView.spotlightOpacity, name == .darkAqua ? 0.125 : 0.5)
                 XCTAssertNil(controller.scrollView.appearance)
                 XCTAssertNil(controller.scrollView.contentView.appearance)
                 XCTAssertNil(controller.canvasView.appearance)

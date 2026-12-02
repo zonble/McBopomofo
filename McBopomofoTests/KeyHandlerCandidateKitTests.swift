@@ -35,12 +35,19 @@ final class KeyHandlerCandidatePreferenceTests: XCTestCase {
             let fixture = try CandidateKeyFixture(vertical: vertical, expandable: false)
             let controller = fixture.controller
             defer { controller.visible = false }
-            XCTAssertEqual(controller.isHorizontal, !vertical)
             XCTAssertEqual(controller.keyLabels.map(\.key), Array("asdf").map(String.init))
             fixture.send(
                 vertical ? "\u{F701}" : "\u{F703}",
                 keyCode: vertical ? KeyCode.down.rawValue : KeyCode.right.rawValue)
             XCTAssertEqual(controller.selectedCandidateIndex, 1)
+            fixture.send(
+                vertical ? "\u{F703}" : "\u{F701}",
+                keyCode: vertical ? KeyCode.right.rawValue : KeyCode.down.rawValue)
+            XCTAssertEqual(controller.selectedCandidateIndex, vertical ? 5 : 4)
+            fixture.send(
+                vertical ? "\u{F702}" : "\u{F700}",
+                keyCode: vertical ? KeyCode.left.rawValue : KeyCode.up.rawValue)
+            XCTAssertEqual(controller.selectedCandidateIndex, vertical ? 1 : 0)
             fixture.send("\u{F72B}", keyCode: KeyCode.end.rawValue)
             XCTAssertEqual(controller.selectedCandidateIndex, 23)
             fixture.send("\u{F729}", keyCode: KeyCode.home.rawValue)
@@ -52,17 +59,15 @@ final class KeyHandlerCandidatePreferenceTests: XCTestCase {
         let saved = Preferences.chooseCandidateUsingSpace
         defer { Preferences.chooseCandidateUsingSpace = saved }
 
-        for vertical in [false, true] {
-            let fixture = try CandidateKeyFixture(vertical: vertical, expandable: true)
-            defer { fixture.controller.visible = false }
-            fixture.controller.selectedCandidateIndex = 2
+        let fixture = try CandidateKeyFixture(vertical: true, expandable: true)
+        defer { fixture.controller.visible = false }
+        fixture.controller.selectedCandidateIndex = 2
 
-            Preferences.chooseCandidateUsingSpace = false
-            fixture.send(" ")
-            XCTAssertEqual(fixture.controller.selectedCandidateIndex, 2)
-            fixture.send(" ")
-            XCTAssertGreaterThan(fixture.controller.selectedCandidateIndex, 2)
-        }
+        Preferences.chooseCandidateUsingSpace = false
+        fixture.send(" ")
+        XCTAssertEqual(fixture.controller.selectedCandidateIndex, 2)
+        fixture.send(" ")
+        XCTAssertGreaterThan(fixture.controller.selectedCandidateIndex, 2)
     }
 
     func testNonexpandingNavigationPreservesSelectionAndKeyLabels() throws {
@@ -212,7 +217,7 @@ final class KeyHandlerCandidatePreferenceTests: XCTestCase {
             candidates: choosing.candidates, useVerticalMode: false)
         var configuration = fixture.controller.configuration
         configuration.showsKeyLabelsAsDetails = true
-        try fixture.controller.apply(configuration: configuration)
+        fixture.controller.apply(configuration: configuration)
         fixture.controller.keyLabels = Array("asdf").map {
             CandidateKit.CandidateKeyLabel(key: String($0), displayedText: "⇧ " + String($0))
         }
@@ -225,23 +230,21 @@ final class KeyHandlerCandidatePreferenceTests: XCTestCase {
     }
 
     func testExpandedPageKeysMoveOneRowOrColumnAndClampAtTheEnd() throws {
-        for vertical in [false, true] {
-            let fixture = try CandidateKeyFixture(vertical: vertical, expandable: true)
-            defer { fixture.controller.visible = false }
-            fixture.controller.selectedCandidateIndex = 2
-            XCTAssertTrue(fixture.controller.showNextPage())
-            XCTAssertEqual(fixture.controller.selectedCandidateIndex, 2)
+        let fixture = try CandidateKeyFixture(vertical: true, expandable: true)
+        defer { fixture.controller.visible = false }
+        fixture.controller.selectedCandidateIndex = 2
+        XCTAssertTrue(fixture.controller.showNextPage())
+        XCTAssertEqual(fixture.controller.selectedCandidateIndex, 2)
 
-            fixture.send("\u{F72D}", keyCode: KeyCode.pageDown.rawValue)
-            XCTAssertEqual(fixture.controller.selectedCandidateIndex, 6)
-            fixture.send("\u{F72C}", keyCode: KeyCode.pageUp.rawValue)
-            XCTAssertEqual(fixture.controller.selectedCandidateIndex, 2)
+        fixture.send("\u{F72D}", keyCode: KeyCode.pageDown.rawValue)
+        XCTAssertEqual(fixture.controller.selectedCandidateIndex, 6)
+        fixture.send("\u{F72C}", keyCode: KeyCode.pageUp.rawValue)
+        XCTAssertEqual(fixture.controller.selectedCandidateIndex, 2)
 
-            fixture.controller.selectedCandidateIndex = 22
-            XCTAssertFalse(fixture.controller.showNextPage())
-            XCTAssertEqual(fixture.controller.selectedCandidateIndex, 22)
-            XCTAssertTrue(fixture.selections.isEmpty)
-        }
+        fixture.controller.selectedCandidateIndex = 22
+        XCTAssertFalse(fixture.controller.showNextPage())
+        XCTAssertEqual(fixture.controller.selectedCandidateIndex, 22)
+        XCTAssertTrue(fixture.selections.isEmpty)
     }
 
     func testPreviewAndInputMethodNavigationStayInSync() throws {
@@ -251,7 +254,7 @@ final class KeyHandlerCandidatePreferenceTests: XCTestCase {
                 let preview = CandidateKit.CandidateController(
                     configuration: fixture.controller.configuration)
                 preview.replaceCandidates(
-                    fixture.controller.inputCandidates, initialSelectedIndex: 2)
+                    fixture.controller.candidates, initialSelectedIndex: 2)
                 preview.visible = true
                 fixture.controller.selectedCandidateIndex = 2
                 defer {
@@ -309,7 +312,8 @@ final class KeyHandlerCandidatePreferenceTests: XCTestCase {
 
                     fixture.controller.selectedCandidateIndex = 9
                     fixture.send("\u{F729}", keyCode: KeyCode.home.rawValue)
-                    XCTAssertEqual(fixture.controller.selectedCandidateIndex, expandable ? 8 : 0)
+                    XCTAssertEqual(
+                        fixture.controller.selectedCandidateIndex, vertical && expandable ? 8 : 0)
                     fixture.send("\u{F72B}", keyCode: KeyCode.end.rawValue)
                     XCTAssertEqual(fixture.controller.selectedCandidateIndex, 9)
                     fixture.send("\t", keyCode: KeyCode.tab.rawValue)
@@ -330,9 +334,7 @@ final class KeyHandlerCandidatePreferenceTests: XCTestCase {
             previousState: choosing, prefixCursorIndex: 1, prefixReading: "ㄧ", prefixValue: "字",
             selectedIndex: 0, candidates: choosing.candidates, useVerticalMode: false,
             autoTriggered: true)
-        var configuration = fixture.controller.configuration
-        configuration.indexLabels = ""
-        try fixture.controller.apply(configuration: configuration)
+        fixture.controller.keyLabels = []
         fixture.controller.replaceCandidates(
             [CandidateKit.Candidate(displayString: "詞", detail: "⇧ ⏎")], initialSelectedIndex: 0)
 
@@ -353,7 +355,7 @@ private final class CandidateKeyFixture: NSObject, @MainActor KeyHandlerDelegate
         controller =
             vertical
             ? CandidateKit.VerticalCandidateController(expandable: expandable)
-            : CandidateKit.HorizontalCandidateController(expandable: expandable)
+            : CandidateKit.HorizontalCandidateController()
         let candidates = (0..<count).map {
             InputState.Candidate(
                 reading: "ㄧ", value: "字\($0)", displayText: "字\($0)", rawValue: "字\($0)")
@@ -364,10 +366,13 @@ private final class CandidateKeyFixture: NSObject, @MainActor KeyHandlerDelegate
         handler.delegate = self
         handler.inputMode = .bopomofo
         var configuration = controller.configuration
-        configuration.indexLabels = "asdf"
+        configuration.allowsExpansion = expandable
         configuration.pageSize = 4
         configuration.animationDuration = 0
-        try controller.apply(configuration: configuration)
+        controller.apply(configuration: configuration)
+        controller.keyLabels = "asdf".map {
+            CandidateKit.CandidateKeyLabel(key: String($0), displayedText: String($0))
+        }
         controller.replaceCandidates(
             candidates.map { CandidateKit.Candidate(displayString: $0.value) },
             initialSelectedIndex: 0)
